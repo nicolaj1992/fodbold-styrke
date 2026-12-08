@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { IBack, ICal, ICheck, IChart, IDumbbell, IHome } from './Icons';
 
@@ -50,6 +50,46 @@ export function Check({ on, onClick, sm, label }: { on: boolean; onClick?: () =>
   );
 }
 
+/** Bundark med greb, swipe-ned for at lukke, Escape og klik udenfor. */
+export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const start = useRef<number | null>(null);
+  const [dy, setDy] = useState(0);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div
+        ref={ref}
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        style={dy ? { transform: `translateY(${dy}px)`, transition: 'none' } : undefined}
+        onClick={(e) => e.stopPropagation()}
+        onTouchStart={(e) => {
+          start.current = (ref.current?.scrollTop ?? 0) <= 0 ? e.touches[0].clientY : null;
+        }}
+        onTouchMove={(e) => {
+          if (start.current === null) return;
+          setDy(Math.max(0, e.touches[0].clientY - start.current));
+        }}
+        onTouchEnd={() => {
+          if (dy > 110) onClose();
+          setDy(0);
+          start.current = null;
+        }}
+      >
+        <div className="grabber" aria-hidden="true" />
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function TopBar({ title, right }: { title?: string; right?: ReactNode }) {
   const nav = useNavigate();
   return (
@@ -58,7 +98,7 @@ export function TopBar({ title, right }: { title?: string; right?: ReactNode }) 
         <IBack />
       </button>
       <div className="title">{title}</div>
-      <div style={{ width: 42 }}>{right}</div>
+      <div style={{ width: 44 }}>{right}</div>
     </div>
   );
 }

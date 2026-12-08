@@ -73,6 +73,30 @@ describe('generateProgram', () => {
   });
 });
 
+describe('cardio', () => {
+  it('lægger cardio ind, også samme dag som styrke, og uden kampdag', () => {
+    const p = { ...base, matchDay: null, cardioDays: [0, 3], cardioModes: ['run', 'bike'] as ('run' | 'bike')[] };
+    const s = generateProgram(p);
+    const cardio = s.filter((x) => x.type === 'cardio');
+    expect(cardio.length).toBe(12);
+    expect(new Set(s.map((x) => x.id)).size).toBe(s.length);
+    expect(cardio.every((c) => EX_BY_ID[c.exercises[0].exId]?.category === 'cardio')).toBe(true);
+    expect(cardio.some((c) => c.title.startsWith('Løb'))).toBe(true);
+    expect(cardio.some((c) => c.title.startsWith('Cykling'))).toBe(true);
+    // mandag har både styrke og cardio
+    expect(s.filter((x) => x.date === '2026-12-07').length).toBe(2);
+  });
+  it('intervaller følger 4×4 og er lettere i deload', () => {
+    const s = generateProgram({ ...base, weeks: 8, cardioDays: [1], cardioModes: ['run'] }).filter((x) => x.type === 'cardio');
+    const ex = s.map((x) => x.exercises[0]);
+    expect(ex.slice(0, -1).every((e) => e.sets === 4 && e.dose.amount === 4 && e.dose.unit === 'min' && e.rest === 180)).toBe(true);
+    expect(ex[ex.length - 1].sets).toBe(3);
+  });
+  it('ingen cardio når der ikke er valgt dage', () => {
+    expect(generateProgram(base).some((x) => x.type === 'cardio')).toBe(false);
+  });
+});
+
 describe('data', () => {
   it('alle alternativer og poses findes', () => {
     for (const e of EXERCISES) {

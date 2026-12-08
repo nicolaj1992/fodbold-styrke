@@ -1,7 +1,7 @@
 import type { PoseKey, PropKind } from './poses';
 
 export type Equip = 'db' | 'kb' | 'bench' | 'cable';
-export type Category = 'power' | 'strength' | 'unilateral' | 'prehab' | 'core' | 'upper';
+export type Category = 'power' | 'strength' | 'unilateral' | 'prehab' | 'core' | 'upper' | 'cardio';
 
 export const EQUIP_LABEL: Record<Equip, string> = {
   db: 'Håndvægte',
@@ -17,11 +17,12 @@ export const CATEGORY_LABEL: Record<Category, string> = {
   prehab: 'Skadesforebyggelse',
   core: 'Core & rotation',
   upper: 'Overkrop',
+  cardio: 'Cardio',
 };
 
 export interface Dose {
   amount: number;
-  unit: 'reps' | 'sek' | 'm';
+  unit: 'reps' | 'sek' | 'm' | 'min';
   perSide?: boolean;
 }
 
@@ -343,7 +344,7 @@ export const EXERCISES: Exercise[] = [
     muscles: 'Inderlår (adduktorer), core',
     description:
       'Sideplanke med øverste ben på bænken. Løft hoften så kroppen er lige, og hold.',
-    cues: ['Start med knæet på bænken (lettere)', 'Hoften i linje med skuldrene', 'Rolig vejrtrækning'],
+    cues: ['Start med knæet på bænken (lettere)', 'Hoften i linje med skuldrene', 'Sværere: pres en håndvægt op med den frie arm'],
     why: 'Styrker adduktorerne og reducerer lyskeskader markant.',
     dose: { amount: 20, unit: 'sek', perSide: true },
     pose: 'copenhagen',
@@ -611,6 +612,208 @@ export const EXERCISES: Exercise[] = [
     prop: 'cable',
     alternatives: ['one-arm-cable-row', 'db-row'],
   },
+  // ---------- CARDIO ----------
+  {
+    id: 'run-intervals',
+    name: 'Løb – intervaller',
+    category: 'cardio',
+    needs: [],
+    muscles: 'Kondition, ben',
+    description:
+      '4×4-modellen: 4 intervaller á 4 min på 90–95 % af maks puls (meget hårdt, men jævnt) med 3 min rolig jog imellem. Varm op 10 min roligt først.',
+    cues: ['Du skal kunne holde tempoet alle 4 min', 'Rolig jog i pauserne – stå ikke stille', 'Ca. 90–95 % af maks puls'],
+    why: 'Den mest undersøgte konditionsform i fodbold – øgede iltoptagelsen og løbedistancen i kamp hos fodboldspillere.',
+    dose: { amount: 4, unit: 'min' },
+    pose: 'run',
+    alternatives: ['bike-intervals', 'run-sprints'],
+  },
+  {
+    id: 'run-easy',
+    name: 'Løb – rolig tur',
+    category: 'cardio',
+    needs: [],
+    muscles: 'Aerob grundform',
+    description: 'Roligt, jævnt løb i snakketempo (zone 2). Du skal kunne føre en samtale hele vejen.',
+    cues: ['Snakketempo', 'Korte, lette skridt', 'Hellere for langsomt end for hurtigt'],
+    why: 'Bygger grundformen, så du holder hele kampen og restituerer hurtigere.',
+    dose: { amount: 30, unit: 'min' },
+    pose: 'run',
+    alternatives: ['bike-easy'],
+  },
+  {
+    id: 'run-sprints',
+    name: 'Løb – sprints',
+    category: 'cardio',
+    needs: [],
+    muscles: 'Fart, baglår, baller',
+    description:
+      'Korte sprints på 20 sek med maksimal fart og fuld pause (gå tilbage). Varier starten: fra knæ, sidelæns eller efter et sideudfald.',
+    cues: ['Fuld fart – ikke "næsten"', 'Gå/jog tilbage i pausen', 'Stop hvis farten falder markant'],
+    why: 'Topfart og acceleration – og et af de bedste værn mod baglårsskader.',
+    dose: { amount: 20, unit: 'sek' },
+    pose: 'run',
+    alternatives: ['bike-sprints', 'run-intervals'],
+  },
+  {
+    id: 'bike-intervals',
+    name: 'Cykling – intervaller',
+    category: 'cardio',
+    needs: [],
+    muscles: 'Kondition, lår',
+    description:
+      '4×4-modellen på cykel/spinning: 4 × 4 min på 90–95 % af maks puls med 3 min let tråd imellem. Varm op 10 min først.',
+    cues: ['Højt tempo/kadence', 'Let modstand i pauserne', 'Jævn indsats i alle intervaller'],
+    why: 'Samme konditionseffekt som løbeintervaller, men skånsomt for knæ og ankler.',
+    dose: { amount: 4, unit: 'min' },
+    pose: 'bike',
+    alternatives: ['run-intervals', 'bike-sprints'],
+  },
+  {
+    id: 'bike-easy',
+    name: 'Cykling – rolig tur',
+    category: 'cardio',
+    needs: [],
+    muscles: 'Aerob grundform',
+    description: 'Rolig, jævn cykeltur i snakketempo (zone 2). Perfekt som restitution dagen efter hård træning.',
+    cues: ['Snakketempo', 'Jævn kadence', 'Let gearing'],
+    why: 'Bygger grundform og fremmer restitution uden belastning af benene.',
+    dose: { amount: 40, unit: 'min' },
+    pose: 'bike',
+    alternatives: ['run-easy'],
+  },
+  {
+    id: 'bike-sprints',
+    name: 'Cykling – sprints',
+    category: 'cardio',
+    needs: [],
+    muscles: 'Power, lår, baller',
+    description: 'Korte all-out sprints på 20 sek med tung modstand og fuld pause med let tråd.',
+    cues: ['Tung modstand, maks kraft', 'Op af sadlen hvis muligt', 'Fuld pause'],
+    why: 'Eksplosiv power og anaerob kapacitet uden løbe-belastning.',
+    dose: { amount: 20, unit: 'sek' },
+    pose: 'bike',
+    alternatives: ['run-sprints', 'bike-intervals'],
+  },
+  // ---------- Inspireret af fodbold-performance (Instagram) ----------
+  {
+    id: 'heel-elevated-goblet',
+    name: 'Goblet squat med hævede hæle',
+    category: 'strength',
+    needs: [],
+    oneOf: ['kb', 'db'],
+    muscles: 'Forlår, knæ, core',
+    description:
+      'Hælene på en vægtskive eller lav kant. Squat dybt med knæene langt frem over tæerne og oprejst overkrop.',
+    cues: ['Knæene må gerne gå langt frem', 'Langsomt ned, 1 sek pause i bunden', 'Brystet op'],
+    why: 'Stærke forlår og robuste knæ – vigtigt til nedbremsning og retningsskift.',
+    dose: { amount: 10, unit: 'reps' },
+    pose: 'squat',
+    prop: 'kb',
+    alternatives: ['goblet-squat', 'sl-box-squat', 'bulgarian-split-squat'],
+  },
+  {
+    id: 'sl-box-squat',
+    name: 'Et-bens squat til bænk',
+    category: 'unilateral',
+    needs: ['bench'],
+    muscles: 'Lår, baller, knæstabilitet',
+    description:
+      'Stå på ét ben foran bænken med en vægt foran brystet. Sæt dig kontrolleret ned til bænken og rejs dig på samme ben.',
+    cues: ['Rør kun bænken let – ingen hvile', 'Knæet peger over tæerne', 'Det frie ben holdes fremme'],
+    why: 'Et-bens styrke og knækontrol – som når du lander og skifter retning på ét ben.',
+    dose: { amount: 6, unit: 'reps', perSide: true },
+    pose: 'squat',
+    prop: 'kb',
+    alternatives: ['bulgarian-split-squat', 'step-up', 'heel-elevated-goblet'],
+  },
+  {
+    id: 'balance-knee-drive',
+    name: 'Et-bens balance med knædrive',
+    category: 'prehab',
+    needs: [],
+    muscles: 'Ankel, hofte, core',
+    description:
+      'Stå på ét ben med armene over hovedet (evt. en bold). Driv det andet knæ op og hold balancen 2 sek i toppen.',
+    cues: ['Stå højt på forfoden', 'Hoften i niveau', 'Stille overkrop'],
+    why: 'Aktiverer ankel og hofte og træner balance – god opvarmning før sprint.',
+    dose: { amount: 8, unit: 'reps', perSide: true },
+    pose: 'kneedrive',
+    alternatives: ['cable-knee-drive', 'sl-calf-raise', 'sl-rdl'],
+  },
+  {
+    id: 'sl-cable-row',
+    name: 'Et-bens kabelroning',
+    category: 'upper',
+    needs: ['cable'],
+    muscles: 'Ryg, biceps, ankel- og hoftestabilitet',
+    description:
+      'Stå på ét ben foran kablet og ro håndtaget ind til brystet uden at miste balancen.',
+    cues: ['Stå roligt på standbenet', 'Træk skulderbladet tilbage', 'Ingen rotation i hoften'],
+    why: 'Trækkraft mens du balancerer på ét ben – som når du holder en modspiller væk.',
+    dose: { amount: 10, unit: 'reps', perSide: true },
+    pose: 'row',
+    prop: 'cable',
+    alternatives: ['one-arm-cable-row', 'lunge-cable-row', 'db-row'],
+  },
+  {
+    id: 'lunge-cable-row',
+    name: 'Udfaldshold med kabelroning',
+    category: 'upper',
+    needs: ['cable'],
+    muscles: 'Ryg, baller, lår',
+    description:
+      'Hold en dyb udfaldsposition foran kablet og ro med én arm. Benene arbejder statisk hele sættet.',
+    cues: ['Bageste knæ lige over gulvet', 'Oprejst overkrop', 'Kontrolleret ud og ind'],
+    why: 'Kombinerer benstyrke og stabil overkrop i en fodbold-lignende position.',
+    dose: { amount: 10, unit: 'reps', perSide: true },
+    pose: 'row',
+    prop: 'cable',
+    alternatives: ['sl-cable-row', 'one-arm-cable-row'],
+  },
+  {
+    id: 'half-kneeling-db-press',
+    name: 'Halvknælende et-arms pres',
+    category: 'upper',
+    needs: ['db'],
+    muscles: 'Skuldre, core, hofte',
+    description:
+      'Knæl på ét knæ og pres én håndvægt skråt op over hovedet. Modstå at blive vippet til siden.',
+    cues: ['Klem ballen på det knælende ben', 'Ribbenene nede', 'Pres op og lidt frem'],
+    why: 'Skulderstyrke med stabil core – godt alternativ til landmine-pres.',
+    dose: { amount: 8, unit: 'reps', perSide: true },
+    pose: 'press',
+    prop: 'db',
+    alternatives: ['db-push-press', 'half-kneeling-cable-press'],
+  },
+  {
+    id: 'bench-dips',
+    name: 'Dips på bænk',
+    category: 'upper',
+    needs: ['bench'],
+    muscles: 'Triceps, bryst, skuldre',
+    description:
+      'Hænderne på kanten af bænken bag dig. Sænk kroppen til albuerne er ca. 90° og pres op.',
+    cues: ['Skuldrene væk fra ørerne', 'Albuerne peger bagud', 'Bøj benene for at gøre det lettere'],
+    why: 'Overkropsstyrke til at skubbe fra i dueller – uden dip-stativ.',
+    dose: { amount: 10, unit: 'reps' },
+    pose: 'dips',
+    alternatives: ['push-up', 'db-bench-press'],
+  },
+  {
+    id: 'sl-lateral-raise',
+    name: 'Et-bens sidehæv',
+    category: 'upper',
+    needs: ['db'],
+    muscles: 'Skuldre, ankelstabilitet',
+    description:
+      'Stå på ét ben med en let håndvægt i hver hånd. Løft armene ud til siden til skulderhøjde.',
+    cues: ['Let vægt', 'Let bøjede albuer', 'Hold balancen hele sættet'],
+    why: 'Skulderstyrke og balance på én gang.',
+    dose: { amount: 12, unit: 'reps' },
+    pose: 'lateralraise',
+    prop: 'db',
+    alternatives: ['face-pull', 'db-push-press'],
+  },
 ];
 
 export const EX_BY_ID: Record<string, Exercise> = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
@@ -622,7 +825,7 @@ export function isAvailable(ex: Exercise, equip: Equip[]): boolean {
 }
 
 export function formatDose(d: Dose): string {
-  const unit = d.unit === 'reps' ? '' : d.unit === 'sek' ? ' sek' : ' m';
+  const unit = d.unit === 'reps' ? '' : d.unit === 'sek' ? ' sek' : d.unit === 'min' ? ' min' : ' m';
   return `${d.amount}${unit}${d.perSide ? ' pr. side' : ''}`;
 }
 

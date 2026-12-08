@@ -12,22 +12,23 @@ export default function Calendar() {
   const today = todayStr();
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [sel, setSel] = useState(today);
-  const [moving, setMoving] = useState(false);
 
   const gridStart = startOfWeek(month, { weekStartsOn: 1 });
   const gridEnd = endOfWeek(endOfMonth(month), { weekStartsOn: 1 });
   const days: Date[] = [];
   for (let d = gridStart; d <= gridEnd; d = addDays(d, 1)) days.push(d);
 
-  const byDate = new Map(sessions.map((s) => [s.date, s]));
-  const selSession = byDate.get(sel);
+  const byDate = new Map<string, typeof sessions>();
+  for (const s of sessions) byDate.set(s.date, [...(byDate.get(s.date) ?? []), s]);
+  const selSessions = byDate.get(sel) ?? [];
+  const [movingId, setMovingId] = useState<string | null>(null);
   const selDate = parseISO(sel);
   const isMatch = (d: Date) => profile?.matchDay !== null && profile?.matchDay === (d.getDay() + 6) % 7;
 
   const onDay = (ds: string) => {
-    if (moving && selSession) {
-      moveSession(selSession.id, ds);
-      setMoving(false);
+    if (movingId) {
+      moveSession(movingId, ds);
+      setMovingId(null);
     }
     setSel(ds);
   };
@@ -56,7 +57,7 @@ export default function Calendar() {
           ))}
           {days.map((d) => {
             const ds = format(d, 'yyyy-MM-dd');
-            const s = byDate.get(ds);
+            const list = byDate.get(ds) ?? [];
             const cls = [
               'cal-day',
               !isSameMonth(d, month) && 'out',
@@ -66,48 +67,66 @@ export default function Calendar() {
               .filter(Boolean)
               .join(' ');
             return (
-              <button key={ds} className={cls} onClick={() => onDay(ds)}>
+              <button
+                key={ds}
+                className={cls}
+                onClick={() => onDay(ds)}
+                aria-pressed={ds === sel}
+                aria-label={`${format(d, 'EEEE d. MMMM', { locale: da })}${ds === today ? ', i dag' : ''}${
+                  list.length ? `, ${list.length} pas, ${list.filter((x) => x.completedAt).length} gennemført` : ''
+                }${isMatch(d) ? ', kampdag' : ''}`}
+              >
                 {format(d, 'd')}
-                {isMatch(d) && <span className="ball">⚽</span>}
-                {s && <span className={`dot ${s.completedAt ? 'done' : ''}`} />}
+                {isMatch(d) && <span className="ball" aria-hidden="true">⚽</span>}
+                {list.length > 0 && (
+                  <span className="dots" aria-hidden="true">
+                    {list.map((s) => (
+                      <span key={s.id} className={`dot ${s.completedAt ? 'done' : ''} ${s.type === 'cardio' ? 'cardio' : ''}`} />
+                    ))}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-        <div className="row small muted" style={{ gap: 14, marginTop: 14, justifyContent: 'center' }}>
+        <div className="row small muted" style={{ gap: 14, marginTop: 14, justifyContent: 'center' }} aria-hidden="true">
           <span className="row" style={{ gap: 6 }}>
             <span className="cal-legend" style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--fg-2)' }} /> Planlagt
           </span>
           <span className="row" style={{ gap: 6 }}>
-            <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)' }} /> Gennemført
+            <span style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent-strong)' }} /> Gennemført
           </span>
-          <span>⚽ Kamp</span>
+          <span className="row" style={{ gap: 6 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 4, border: '1.5px solid var(--fg-2)' }} /> Cardio
+          </span>
         </div>
       </div>
 
       <h2 style={{ textTransform: 'capitalize' }}>{format(selDate, 'EEEE d. MMMM', { locale: da })}</h2>
-      {moving && (
+      {movingId && (
         <div className="card" style={{ marginBottom: 12, background: 'var(--accent-soft)' }}>
           <div style={{ fontWeight: 700 }}>Vælg en ny dag i kalenderen</div>
-          <div className="muted small">Hvis dagen allerede har et pas, bytter de plads.</div>
-          <button className="btn ghost block" style={{ marginTop: 12 }} onClick={() => setMoving(false)}>
+          <div className="muted small">Hvis dagen allerede har et pas af samme type, bytter de plads.</div>
+          <button className="btn ghost block" style={{ marginTop: 12 }} onClick={() => setMovingId(null)}>
             Annuller
           </button>
         </div>
       )}
-      {selSession ? (
-        <>
-          <SessionCard s={selSession} big />
-          {!selSession.completedAt && !moving && (
-            <button className="btn ghost block" style={{ marginTop: 12 }} onClick={() => setMoving(true)}>
-              <IMove size={18} /> Flyt pas til en anden dag
-            </button>
-          )}
-        </>
+      {selSessions.length ? (
+        selSessions.map((s) => (
+          <div key={s.id} style={{ marginBottom: 12 }}>
+            <SessionCard s={s} big />
+            {!s.completedAt && !movingId && (
+              <button className="btn ghost block" style={{ marginTop: 8, minHeight: 44 }} onClick={() => setMovingId(s.id)}>
+                <IMove size={18} /> Flyt til en anden dag
+              </button>
+            )}
+          </div>
+        ))
       ) : (
         <div className="card">
-          <div style={{ fontWeight: 700 }}>{isMatch(selDate) ? 'Kampdag ⚽' : 'Hviledag / fodbold'}</div>
-          <div className="muted small">Ingen styrketræning planlagt.</div>
+          <div style={{ fontWeight: 700 }}>{isMatch(selDate) ? 'Kampdag ⚽' : 'Hviledag'}</div>
+          <div className="muted small">Ingen træning planlagt.</div>
         </div>
       )}
     </div>

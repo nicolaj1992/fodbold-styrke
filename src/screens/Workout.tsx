@@ -1,20 +1,19 @@
 import { format, parseISO } from 'date-fns';
 import { da } from 'date-fns/locale';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { EX_BY_ID, formatDose } from '../data/exercises';
+import { EVIDENCE_BY_KEY, evidenceKeyFor } from '../data/evidence';
 import { sessionProgress } from '../logic/generator';
 import { useStore } from '../store/useStore';
 import ExerciseInfo from '../components/ExerciseInfo';
 import Illustration from '../components/Illustration';
 import { IBack, ICheck, IClock, IInfo, ISwap } from '../components/Icons';
-import { Check, ProgressBar } from '../components/ui';
+import { Check, ProgressBar, Sheet } from '../components/ui';
 
 function RestTimer({ seconds, onDone }: { seconds: number; onDone: () => void }) {
   const [left, setLeft] = useState(seconds);
   const end = useRef(Date.now() + seconds * 1000);
-  const doneRef = useRef(onDone);
-  doneRef.current = onDone;
   useEffect(() => {
     end.current = Date.now() + seconds * 1000;
     setLeft(seconds);
@@ -24,7 +23,6 @@ function RestTimer({ seconds, onDone }: { seconds: number; onDone: () => void })
       if (l === 0) {
         clearInterval(t);
         if ('vibrate' in navigator) navigator.vibrate?.(300);
-        setTimeout(() => doneRef.current(), 800);
       }
     }, 250);
     return () => clearInterval(t);
@@ -32,18 +30,22 @@ function RestTimer({ seconds, onDone }: { seconds: number; onDone: () => void })
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, '0');
   return (
-    <div className="rest-timer">
+    <div className="rest-timer" role="timer">
       <IClock />
       <div className="grow">
-        <div className="small" style={{ opacity: 0.7 }}>
+        <div className="small" style={{ opacity: 0.75 }} aria-live="polite">
           {left === 0 ? 'Klar til næste sæt!' : 'Pause'}
         </div>
         <div className="time">
           {mm}:{ss}
         </div>
       </div>
-      <button onClick={() => (end.current += 15000)}>+15</button>
-      <button onClick={onDone}>Spring over</button>
+      {left > 0 && (
+        <button onClick={() => (end.current += 15000)} aria-label="Læg 15 sekunder til">
+          +15
+        </button>
+      )}
+      <button onClick={onDone}>{left === 0 ? 'OK' : 'Spring over'}</button>
     </div>
   );
 }
@@ -71,6 +73,9 @@ export default function Workout() {
   const { done, total } = sessionProgress(session);
   const pct = total ? Math.round((done / total) * 100) : 0;
   const finished = !!session.completedAt;
+  const isCardio = session.type === 'cardio';
+  const unitWord = (pe: (typeof session.exercises)[number]) =>
+    !isCardio ? 'Sæt' : pe.sets === 1 ? 'Tur' : pe.dose.unit === 'sek' ? 'Sprint' : 'Interval';
 
   const onSet = (ei: number, si: number) => {
     const e = session.exercises[ei];
@@ -111,18 +116,28 @@ export default function Workout() {
         </div>
         <ProgressBar value={done} max={total} />
         <div className="muted small" style={{ marginTop: 6 }}>
-          {done} af {total} sæt udført
+          {done} af {total} {isCardio ? 'dele' : 'sæt'} udført
         </div>
       </div>
 
       <div className="card" style={{ marginTop: 8, background: 'var(--accent-soft)' }}>
         <div style={{ fontWeight: 700 }}>{session.note}</div>
         <div className="small" style={{ marginTop: 4, lineHeight: 1.45 }}>
-          Opvarm 8–10 min: let jog, leg swings, hoftecirkler og et par accelerationer.
+          {isCardio
+            ? 'Husk 10 min rolig opvarmning og 5–10 min rolig nedkøling.'
+            : 'Opvarm 8–10 min: let jog, leg swings, hoftecirkler og et par accelerationer.'}
         </div>
+        {(() => {
+          const k = evidenceKeyFor(session.type, session.exercises[0]?.exId);
+          return (
+            <Link to={`/hvorfor/${k}`} className="row small" style={{ marginTop: 10, fontWeight: 700, gap: 6 }}>
+              <IInfo size={16} /> Hvorfor dette pas? {EVIDENCE_BY_KEY[k].title} ›
+            </Link>
+          );
+        })()}
       </div>
 
-      <h2>Øvelser</h2>
+      <h2>{isCardio ? 'Pas' : 'Øvelser'}</h2>
       {session.exercises.map((pe, ei) => {
         const ex = EX_BY_ID[pe.exId];
         if (!ex) return null;
@@ -140,7 +155,7 @@ export default function Workout() {
                   <div className="muted small">
                     {pe.sets} × {formatDose(pe.dose)}
                   </div>
-                  <div className="muted small">Pause {pe.rest} sek</div>
+                  {pe.rest > 0 && <div className="muted small">Pause {pe.rest} sek</div>}
                 </div>
               </button>
               <Check on={allDone} onClick={() => toggleExercise(session.id, ei)} label={`Marker ${ex.name} som færdig`} />
@@ -153,28 +168,35 @@ export default function Workout() {
                 {pe.done.map((d, si) => (
                   <div key={si} className="set-row">
                     <div className="grow" style={{ fontWeight: 600 }}>
-                      Sæt {si + 1}
+                      {unitWord(pe)} {si + 1}
                       <span className="muted small" style={{ fontWeight: 400 }}>
                         {' '}
                         · {formatDose(pe.dose)}
                       </span>
                     </div>
-                    <input
+                    {!isCardio && <input
                       className="kg"
                       inputMode="decimal"
                       placeholder="kg"
                       value={pe.weights[si] ?? ''}
                       onChange={(e) => setWeight(session.id, ei, si, e.target.value.replace(',', '.'))}
                       aria-label={`Vægt sæt ${si + 1}`}
-                    />
-                    <Check sm on={d} onClick={() => onSet(ei, si)} label={`Sæt ${si + 1} færdigt`} />
+                    />}
+                    <Check sm on={d} onClick={() => onSet(ei, si)} label={`${unitWord(pe)} ${si + 1} færdigt`} />
                   </div>
                 ))}
                 <div className="row" style={{ marginTop: 10 }}>
-                  <button className="btn ghost grow" style={{ minHeight: 42 }} onClick={() => setInfo({ ei, exId: pe.exId })}>
+                  <button className="btn ghost grow" style={{ minHeight: 44 }} onClick={() => setInfo({ ei, exId: pe.exId })}>
                     <IInfo size={18} /> Vejledning
                   </button>
-                  <button className="btn ghost grow" style={{ minHeight: 42 }} onClick={() => setInfo({ ei, exId: pe.exId })}>
+                  <button
+                    className="btn ghost grow"
+                    style={{ minHeight: 44 }}
+                    onClick={() => {
+                      setInfo({ ei, exId: pe.exId });
+                      setTimeout(() => document.getElementById('alternativer')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80);
+                    }}
+                  >
                     <ISwap size={18} /> Byt
                   </button>
                 </div>
@@ -204,11 +226,10 @@ export default function Workout() {
       {rest && <RestTimer key={rest.key} seconds={rest.sec} onDone={() => setRest(null)} />}
 
       {info && (
-        <div className="overlay" onClick={() => setInfo(null)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <Sheet label="Øvelse" onClose={() => setInfo(null)}>
             <div className="row between" style={{ marginBottom: 12 }}>
               <span className="muted small">Øvelse</span>
-              <button className="btn ghost" style={{ minHeight: 36, padding: '0 14px' }} onClick={() => setInfo(null)}>
+              <button className="btn ghost" style={{ minHeight: 44, padding: '0 16px' }} onClick={() => setInfo(null)}>
                 Luk
               </button>
             </div>
@@ -222,14 +243,13 @@ export default function Workout() {
                 <ISwap size={18} /> Brug denne øvelse i stedet
               </button>
             )}
-          </div>
-        </div>
+        </Sheet>
       )}
 
       {swapAsk && (
         <div className="overlay" style={{ alignItems: 'center' }} onClick={() => setSwapAsk(null)}>
-          <div className="sheet" style={{ borderRadius: 28, margin: 18 }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ fontWeight: 700, fontSize: 18 }}>Byt til {EX_BY_ID[swapAsk.newId].name}?</div>
+          <div className="sheet" role="alertdialog" aria-modal="true" aria-label="Byt øvelse" style={{ borderRadius: 28, margin: 18 }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ fontWeight: 700, fontSize: '1.059rem' }}>Byt til {EX_BY_ID[swapAsk.newId].name}?</div>
             <p className="muted small">Vil du kun bytte i dag, eller i alle kommende pas?</p>
             <div className="stack">
               {(
@@ -250,6 +270,9 @@ export default function Workout() {
                   {label}
                 </button>
               ))}
+              <button className="btn block" style={{ background: 'transparent', color: 'var(--fg-2)' }} onClick={() => setSwapAsk(null)}>
+                Annuller
+              </button>
             </div>
           </div>
         </div>
@@ -257,17 +280,17 @@ export default function Workout() {
 
       {congrats && (
         <div className="overlay" style={{ alignItems: 'center' }}>
-          <div className="congrats">
+          <div className="congrats" role="dialog" aria-modal="true" aria-label="Træning gennemført">
             <div className="badge">
               <div>
                 <ICheck size={44} />
               </div>
             </div>
-            <div style={{ fontSize: 28, fontWeight: 800 }}>Godt gået!</div>
+            <div style={{ fontSize: '1.647rem', fontWeight: 800 }}>Godt gået!</div>
             <p style={{ margin: '8px 0 22px', lineHeight: 1.45 }}>
               {session.title} er gennemført
               <br />
-              {done} af {total} sæt · {pct}%
+              {done} af {total} {isCardio ? 'dele' : 'sæt'} · {pct}%
             </p>
             <button className="btn block" onClick={() => nav('/', { replace: true })}>
               Luk

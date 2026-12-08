@@ -48,19 +48,19 @@ export default function Progress() {
         <div className="stack grow">
           <div>
             <div className="muted small">Pas gennemført</div>
-            <div style={{ fontWeight: 800, fontSize: 20 }}>
+            <div style={{ fontWeight: 800, fontSize: '1.176rem' }}>
               {done.length} <span className="muted small">/ {sessions.length}</span>
             </div>
           </div>
           <div>
             <div className="muted small">Sæt udført</div>
-            <div style={{ fontWeight: 800, fontSize: 20 }}>
+            <div style={{ fontWeight: 800, fontSize: '1.176rem' }}>
               {doneSets} <span className="muted small">/ {totalSets}</span>
             </div>
           </div>
           <div>
             <div className="muted small">Uge-streak</div>
-            <div className="row" style={{ gap: 4, fontWeight: 800, fontSize: 20 }}>
+            <div className="row" style={{ gap: 4, fontWeight: 800, fontSize: '1.176rem' }}>
               <IFire size={18} /> {weekStreak(sessions)}
             </div>
           </div>
@@ -72,7 +72,7 @@ export default function Progress() {
         <div className="bars">
           {weeks.map((w) => (
             <div key={w.w} className="b">
-              <div className="small" style={{ fontWeight: 700, fontSize: 11 }}>
+              <div className="small" style={{ fontWeight: 700, fontSize: '0.75rem' }}>
                 {w.done}/{w.planned}
               </div>
               <div style={{ position: 'relative', width: '100%', height: `${(w.planned / maxPlanned) * 80}%` }} className="bar plan">
@@ -110,7 +110,7 @@ export default function Progress() {
             <div className="bars">
               {points.slice(-10).map((p, i) => (
                 <div key={i} className="b">
-                  <div className="small" style={{ fontWeight: 700, fontSize: 11 }}>
+                  <div className="small" style={{ fontWeight: 700, fontSize: '0.75rem' }}>
                     {p.max}
                   </div>
                   <div className="bar" style={{ height: `${(p.max / maxW) * 80}%` }} />

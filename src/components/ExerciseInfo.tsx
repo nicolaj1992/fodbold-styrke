@@ -33,7 +33,7 @@ export default function ExerciseInfo({
           </span>
         ))}
       </div>
-      <h2 style={{ fontSize: 24, margin: '10px 0 6px' }}>{ex.name}</h2>
+      <h2 style={{ fontSize: '1.412rem', margin: '10px 0 6px' }}>{ex.name}</h2>
       <div className="muted small" style={{ marginBottom: 10 }}>
         {ex.muscles}
       </div>
@@ -54,7 +54,7 @@ export default function ExerciseInfo({
 
       {alts.length > 0 && (
         <>
-          <h2>Alternativer</h2>
+          <h2 id="alternativer" style={{ scrollMarginTop: 12 }}>Alternativer</h2>
           {alts.map((a) => {
             const ok = isAvailable(a, equipment);
             return (

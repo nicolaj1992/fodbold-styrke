@@ -51,7 +51,7 @@ export const useStore = create<State>()(
         const today = todayStr();
         // Behold allerede gennemførte pas
         const kept = get().sessions.filter((s) => s.completedAt && s.date < today);
-        const fresh = generateProgram(p).filter((s) => !kept.some((k) => k.date === s.date));
+        const fresh = generateProgram(p).filter((s) => !kept.some((k) => k.id === s.id));
         set({ profile: p, sessions: [...kept, ...fresh].sort((a, b) => a.date.localeCompare(b.date)) });
       },
 
@@ -130,12 +130,14 @@ export const useStore = create<State>()(
         set((st) => {
           const s = st.sessions.find((x) => x.id === sid);
           if (!s) return st;
-          const other = st.sessions.find((x) => x.date === newDate && x.id !== sid);
+          const newId = `${newDate}-${s.type}`;
+          // samme type findes allerede den dag → byt dato
+          const other = st.sessions.find((x) => x.id === newId);
           return {
             sessions: st.sessions
               .map((x) => {
-                if (x.id === sid) return { ...x, date: newDate };
-                if (other && x.id === other.id) return { ...x, date: s.date };
+                if (x.id === sid) return { ...x, date: newDate, id: newId };
+                if (other && x.id === other.id) return { ...x, date: s.date, id: s.id };
                 return x;
               })
               .sort((a, b) => a.date.localeCompare(b.date)),

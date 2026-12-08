@@ -4,7 +4,11 @@ import { EXERCISES, isAvailable, type Category, type Dose, type Equip } from '..
 export type Goal = 'explosive' | 'strength' | 'prevention' | 'allround';
 export type Level = 'beginner' | 'intermediate' | 'advanced';
 export type Season = 'pre' | 'in' | 'off';
-export type SessionType = 'power' | 'unilateral' | 'prehab' | 'upper' | 'activation';
+export type SessionType = 'power' | 'unilateral' | 'prehab' | 'upper' | 'activation' | 'cardio';
+export type CardioMode = 'run' | 'bike';
+export type CardioKind = 'intervals' | 'easy' | 'sprints';
+
+export const CARDIO_MODE_LABEL: Record<CardioMode, string> = { run: 'Løb', bike: 'Cykling' };
 
 export interface Profile {
   name: string;
@@ -17,6 +21,9 @@ export interface Profile {
   weeks: number;
   equipment: Equip[];
   startDate: string; // yyyy-MM-dd
+  /** Cardio-dage (0 = mandag). Må gerne overlappe styrkedage. */
+  cardioDays?: number[];
+  cardioModes?: CardioMode[];
 }
 
 export interface PlannedExercise {
@@ -94,6 +101,11 @@ export const SESSION_META: Record<SessionType, { title: string; slots: [Category
     slots: [['power', 1], ['prehab', 2], ['core', 1]],
     heavy: false,
   },
+  cardio: {
+    title: 'Cardio',
+    slots: [],
+    heavy: false,
+  },
 };
 
 const GOAL_ORDER: Record<Goal, SessionType[]> = {
@@ -103,8 +115,8 @@ const GOAL_ORDER: Record<Goal, SessionType[]> = {
   allround: ['power', 'upper', 'unilateral', 'prehab', 'upper'],
 };
 
-const BASE_SETS: Record<Category, number> = { power: 3, strength: 3, unilateral: 3, prehab: 2, core: 2, upper: 3 };
-const REST: Record<Category, number> = { power: 90, strength: 120, unilateral: 90, prehab: 60, core: 45, upper: 75 };
+const BASE_SETS: Record<Category, number> = { power: 3, strength: 3, unilateral: 3, prehab: 2, core: 2, upper: 3, cardio: 1 };
+const REST: Record<Category, number> = { power: 90, strength: 120, unilateral: 90, prehab: 60, core: 45, upper: 75, cardio: 120 };
 const GOAL_BONUS: Record<Goal, Category[]> = {
   explosive: ['power'],
   strength: ['strength', 'unilateral'],
@@ -222,6 +234,38 @@ export function pickExercises(
   return out;
 }
 
+const CARDIO_KIND_LABEL: Record<CardioKind, string> = { intervals: 'Intervaller', easy: 'Rolig tur', sprints: 'Sprints' };
+const CARDIO_NOTE: Record<CardioKind, string> = {
+  intervals: '4×4-modellen: 90–95 % af maks puls i 4 min, 3 min rolig jog/tråd imellem. Varm op 10 min roligt.',
+  easy: 'Snakketempo (zone 2) – du skal kunne føre en samtale.',
+  sprints: 'Maks fart med fuld pause. Varm grundigt op med accelerationer.',
+};
+
+/** Hvilken slags cardio pas nr. i i ugen bliver (afhænger af antal cardio-dage). */
+export function cardioPlan(days: number[], modes: CardioMode[]): Map<number, { mode: CardioMode; kind: CardioKind }> {
+  const sorted = [...days].sort((a, b) => a - b);
+  const kinds: CardioKind[] =
+    sorted.length === 1 ? ['intervals'] : sorted.length === 2 ? ['intervals', 'easy'] : ['intervals', 'easy', 'sprints'];
+  const m = modes.length ? modes : (['run'] as CardioMode[]);
+  const res = new Map<number, { mode: CardioMode; kind: CardioKind }>();
+  sorted.forEach((d, i) => res.set(d, { kind: kinds[i % kinds.length], mode: m[i % m.length] }));
+  return res;
+}
+
+export function prescribeCardio(kind: CardioKind, mode: CardioMode, week: number, total: number) {
+  const deload = total >= 4 && week === total;
+  const step = Math.floor((week - 1) / 2);
+  if (kind === 'easy') {
+    const base = mode === 'bike' ? 40 : 30;
+    return { sets: 1, dose: { amount: deload ? base - 5 : Math.min(base + 15, base + step * 5), unit: 'min' as const }, rest: 0 };
+  }
+  if (kind === 'intervals') {
+    // 4×4-modellen (Helgerud m.fl. 2001): 4 × 4 min på 90–95 % af maks puls, 3 min aktiv pause
+    return { sets: deload ? 3 : 4, dose: { amount: 4, unit: 'min' as const }, rest: 180 };
+  }
+  return { sets: deload ? 5 : Math.min(10, 6 + step * 2), dose: { amount: 20, unit: 'sek' as const }, rest: 100 };
+}
+
 export function generateProgram(profile: Profile): Session[] {
   const start = parseISO(profile.startDate);
   const weekStart = startOfWeek(start, { weekStartsOn: 1 });
@@ -261,8 +305,25 @@ export function generateProgram(profile: Profile): Session[] {
         exercises,
       });
     }
+    const plan = cardioPlan(profile.cardioDays ?? [], profile.cardioModes ?? []);
+    for (const [d, { mode, kind }] of plan) {
+      const date = addDays(weekStart, (w - 1) * 7 + d);
+      if (date < start) continue;
+      const ds = format(date, 'yyyy-MM-dd');
+      const { sets, dose, rest } = prescribeCardio(kind, mode, w, profile.weeks);
+      sessions.push({
+        id: `${ds}-cardio`,
+        date: ds,
+        week: w,
+        type: 'cardio',
+        title: `${CARDIO_MODE_LABEL[mode]} · ${CARDIO_KIND_LABEL[kind]}`,
+        light: kind === 'easy',
+        note: CARDIO_NOTE[kind],
+        exercises: [{ exId: `${mode}-${kind}`, sets, dose, rest, done: Array(sets).fill(false), weights: Array(sets).fill('') }],
+      });
+    }
   }
-  return sessions;
+  return sessions.sort((a, b) => a.date.localeCompare(b.date) || (a.type === 'cardio' ? 1 : -1));
 }
 
 export function sessionProgress(s: Session): { done: number; total: number } {

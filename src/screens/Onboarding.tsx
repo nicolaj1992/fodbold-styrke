@@ -12,9 +12,12 @@ import {
   type Level,
   type Profile,
   type Season,
+  type CardioMode,
+  CARDIO_MODE_LABEL,
 } from '../logic/generator';
 import { useStore } from '../store/useStore';
 import { ICheck } from '../components/Icons';
+import Logo from '../components/Logo';
 
 const GOAL_ICON: Record<Goal, string> = { explosive: '⚡', strength: '💪', prevention: '🛡️', allround: '⚽' };
 
@@ -30,12 +33,24 @@ export default function Onboarding() {
       level: 'intermediate',
       season: 'in',
       trainingDays: [0, 2, 4],
-      matchDay: 5,
-      weeks: 6,
+      matchDay: null,
+      weeks: 8,
       equipment: ['db', 'kb', 'bench', 'cable'],
       startDate: todayStr(),
+      cardioDays: [1, 5],
+      cardioModes: ['run', 'bike'],
     },
   );
+  const [showMatch, setShowMatch] = useState(p.matchDay !== null);
+  const cardioDays = p.cardioDays ?? [];
+  const cardioModes = p.cardioModes ?? [];
+  const toggleCardioDay = (d: number) => {
+    const has = cardioDays.includes(d);
+    if (!has && cardioDays.length >= 3) return;
+    up({ cardioDays: has ? cardioDays.filter((x) => x !== d) : [...cardioDays, d].sort() });
+  };
+  const toggleMode = (m: CardioMode) =>
+    up({ cardioModes: cardioModes.includes(m) ? cardioModes.filter((x) => x !== m) : [...cardioModes, m] });
   const up = (patch: Partial<Profile>) => setP((x) => ({ ...x, ...patch }));
 
   const toggleDay = (d: number) => {
@@ -48,7 +63,7 @@ export default function Onboarding() {
     up({ equipment: p.equipment.includes(e) ? p.equipment.filter((x) => x !== e) : [...p.equipment, e] });
 
   const steps = 4;
-  const canNext = step !== 2 || p.trainingDays.length >= 2;
+  const canNext = step !== 2 || (p.trainingDays.length >= 2 && (cardioDays.length === 0 || cardioModes.length > 0));
 
   const finish = () => {
     setProfile({ ...p, startDate: todayStr() });
@@ -66,6 +81,11 @@ export default function Onboarding() {
 
       {step === 0 && (
         <>
+          {!existing && (
+            <div className="logo-tint" style={{ display: 'flex', justifyContent: 'center', margin: '18px 0 6px' }}>
+              <Logo size={96} color="var(--logo)" />
+            </div>
+          )}
           <h1>
             Sæt dit <span className="hl">mål</span>
           </h1>
@@ -78,7 +98,7 @@ export default function Onboarding() {
           />
           {(Object.keys(GOAL_LABEL) as Goal[]).map((g) => (
             <button key={g} className={`choice ${p.goal === g ? 'on' : ''}`} onClick={() => up({ goal: g })}>
-              <span style={{ fontSize: 26 }}>{GOAL_ICON[g]}</span>
+              <span style={{ fontSize: '1.529rem' }}>{GOAL_ICON[g]}</span>
               <div className="grow">
                 <div className="t">{GOAL_LABEL[g]}</div>
                 <div className="d">{GOAL_DESC[g]}</div>
@@ -120,26 +140,8 @@ export default function Onboarding() {
           <h1>
             Din <span className="hl">uge</span>
           </h1>
-          <h2>Kampdag</h2>
-          <div className="daygrid">
-            {DAY_SHORT.map((d, i) => (
-              <button
-                key={d}
-                className={`daybtn ${p.matchDay === i ? 'match' : ''}`}
-                onClick={() =>
-                  up({
-                    matchDay: p.matchDay === i ? null : i,
-                    trainingDays: p.trainingDays.filter((x) => x !== i),
-                  })
-                }
-              >
-                {d}
-              </button>
-            ))}
-          </div>
-          <p className="muted small">{p.matchDay === null ? 'Ingen fast kampdag valgt.' : '⚽ Tryk igen for at fjerne.'}</p>
           <h2>
-            Styrketræningsdage <span className="muted small">{p.trainingDays.length} valgt (2–5)</span>
+            Styrketræning <span className="muted small">{p.trainingDays.length} dage (2–5)</span>
           </h2>
           <div className="daygrid">
             {DAY_SHORT.map((d, i) => (
@@ -153,9 +155,69 @@ export default function Onboarding() {
               </button>
             ))}
           </div>
+
+          <h2>
+            Cardio <span className="muted small">{cardioDays.length} dage (0–3)</span>
+          </h2>
+          <div className="row" style={{ gap: 8, marginBottom: 10 }}>
+            {(['run', 'bike'] as CardioMode[]).map((m) => (
+              <button key={m} className={`pill ${cardioModes.includes(m) ? 'on' : ''}`} onClick={() => toggleMode(m)}>
+                {m === 'run' ? '🏃 ' : '🚴 '}
+                {CARDIO_MODE_LABEL[m]}
+              </button>
+            ))}
+          </div>
+          <div className="daygrid">
+            {DAY_SHORT.map((d, i) => (
+              <button
+                key={d}
+                className={`daybtn ${cardioDays.includes(i) ? 'on' : ''}`}
+                disabled={i === p.matchDay}
+                onClick={() => toggleCardioDay(i)}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
           <p className="muted small">
-            Dagen før kamp bliver automatisk et let aktiveringspas, og tunge benpas lægges længst væk fra kampen.
+            Må gerne ligge samme dag som styrke. 1 dag = intervaller, 2 = intervaller + rolig tur, 3 = + sprints.
+            {cardioModes.length === 2 && ' Løb og cykling skiftes.'}
+            {cardioDays.length > 0 && cardioModes.length === 0 && ' Vælg løb og/eller cykling.'}
           </p>
+
+          <button
+            className={`choice ${showMatch ? 'on' : ''}`}
+            style={{ marginTop: 18 }}
+            onClick={() => {
+              if (showMatch) up({ matchDay: null });
+              setShowMatch(!showMatch);
+            }}
+          >
+            <span style={{ fontSize: '1.294rem' }}>⚽</span>
+            <div className="grow">
+              <div className="t">Fast kampdag (valgfri)</div>
+              <div className="d">Så bliver dagen før kamp et let pas.</div>
+            </div>
+          </button>
+          {showMatch && (
+            <div className="daygrid" style={{ marginTop: 10 }}>
+              {DAY_SHORT.map((d, i) => (
+                <button
+                  key={d}
+                  className={`daybtn ${p.matchDay === i ? 'match' : ''}`}
+                  onClick={() =>
+                    up({
+                      matchDay: p.matchDay === i ? null : i,
+                      trainingDays: p.trainingDays.filter((x) => x !== i),
+                      cardioDays: cardioDays.filter((x) => x !== i),
+                    })
+                  }
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+          )}
         </>
       )}
 

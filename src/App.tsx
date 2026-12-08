@@ -9,6 +9,7 @@ import Workout from './screens/Workout';
 import Library, { ExerciseDetail } from './screens/Library';
 import Progress from './screens/Progress';
 import Settings from './screens/Settings';
+import Why from './screens/Why';
 
 function useTheme() {
   const pref = useStore((s) => s.theme);
@@ -52,6 +53,8 @@ function Shell() {
         <Route path="/oevelse/:id" element={<ExerciseDetail />} />
         <Route path="/fremskridt" element={<Progress />} />
         <Route path="/indstillinger" element={<Settings />} />
+        <Route path="/hvorfor" element={<Why />} />
+        <Route path="/hvorfor/:key" element={<Why />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {NAV_ROUTES.includes(pathname) && <BottomNav />}

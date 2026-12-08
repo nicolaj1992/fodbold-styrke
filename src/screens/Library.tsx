@@ -26,7 +26,7 @@ export default function Library() {
         <ISearch size={18} />
         <input
           className="grow"
-          style={{ background: 'none', border: 'none', outline: 'none', padding: '12px 0', fontSize: 16 }}
+          style={{ background: 'none', border: 'none', outline: 'none', padding: '12px 0', fontSize: '0.941rem' }}
           placeholder="Søg øvelse eller muskel"
           value={q}
           onChange={(e) => setQ(e.target.value)}

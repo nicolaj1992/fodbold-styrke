@@ -12,6 +12,7 @@
   --accent-soft: rgba(198, 244, 50, 0.14);
   --accent-strong: #c6f432;
   --danger: #ff6b5b;
+  --control-line: #666d5a;
   --shadow: none;
   color-scheme: dark;
 }
@@ -21,14 +22,15 @@
   --card: #ffffff;
   --card-2: #ecefe5;
   --fg: #14160f;
-  --fg-2: #6b7062;
+  --fg-2: #5c6153;
   --line: #dfe3d6;
   --bench: #c4c9b9;
   --accent: #b5e51d;
   --accent-ink: #11130c;
   --accent-soft: rgba(150, 196, 0, 0.16);
-  --accent-strong: #5f8500;
-  --danger: #d93d2b;
+  --accent-strong: #4a6900;
+  --danger: #c4321f;
+  --control-line: #8f9584;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.05);
   color-scheme: light;
 }
@@ -36,6 +38,16 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Dynamic Type: på iPhone følger 1rem brugerens tekststørrelse (standard 17px) */
+html {
+  font-size: 17px;
+}
+@supports (font: -apple-system-body) {
+  html {
+    font: -apple-system-body;
+  }
 }
 
 html,
@@ -47,6 +59,11 @@ body,
   color: var(--fg);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+  line-height: 1.3;
+}
+:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
 }
 
 body {
@@ -86,7 +103,7 @@ a {
 
 /* ---------- typografi ---------- */
 h1 {
-  font-size: 32px;
+  font-size: 1.882rem;
   line-height: 1.05;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -101,7 +118,7 @@ h1 .hl {
   background: linear-gradient(transparent 58%, var(--accent) 58%);
 }
 h2 {
-  font-size: 18px;
+  font-size: 1.059rem;
   font-weight: 700;
   margin: 26px 0 12px;
   display: flex;
@@ -110,7 +127,7 @@ h2 {
 }
 h2 a,
 h2 button {
-  font-size: 13px;
+  font-size: 0.765rem;
   font-weight: 600;
   color: var(--accent);
 }
@@ -122,10 +139,10 @@ h2 button {
   color: var(--fg-2);
 }
 .small {
-  font-size: 13px;
+  font-size: 0.765rem;
 }
 .big-num {
-  font-size: 34px;
+  font-size: 2rem;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -166,7 +183,7 @@ h2 button {
   padding: 0 22px;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 0.941rem;
   background: var(--accent);
   color: var(--accent-ink);
   transition: transform 0.1s;
@@ -190,8 +207,8 @@ h2 button {
   opacity: 0.4;
 }
 .icon-btn {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background: var(--card);
   display: grid;
@@ -225,7 +242,7 @@ h2 button {
   padding: 9px 16px;
   border-radius: 999px;
   background: var(--card);
-  font-size: 14px;
+  font-size: 0.824rem;
   font-weight: 600;
   white-space: nowrap;
   box-shadow: var(--shadow);
@@ -241,7 +258,7 @@ h2 button {
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--card-2);
-  font-size: 12px;
+  font-size: 0.706rem;
   font-weight: 600;
   color: var(--fg-2);
 }
@@ -274,7 +291,7 @@ h2 button {
   font-weight: 700;
 }
 .choice .d {
-  font-size: 13px;
+  font-size: 0.765rem;
   color: var(--fg-2);
   margin-top: 2px;
 }
@@ -288,7 +305,7 @@ h2 button {
   border-radius: 14px;
   background: var(--card);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 0.765rem;
   box-shadow: var(--shadow);
 }
 .daybtn.on {
@@ -308,11 +325,11 @@ h2 button {
   border: 2px solid var(--line);
   border-radius: 16px;
   padding: 14px 16px;
-  font-size: 17px;
+  font-size: 1rem;
   outline: none;
 }
 .text-input:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-strong);
 }
 
 /* ---------- progress ---------- */
@@ -348,10 +365,11 @@ h2 button {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 2px solid var(--line);
+  border: 2px solid var(--control-line);
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  position: relative;
   transition: all 0.15s;
   color: transparent;
 }
@@ -362,8 +380,17 @@ h2 button {
   animation: pop 0.25s;
 }
 .check.sm {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+}
+/* usynlig trykflade på 44×44 */
+.check::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.check.sm::after {
+  inset: -6px;
 }
 @keyframes pop {
   50% {
@@ -391,7 +418,7 @@ h2 button {
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  font-size: 11px;
+  font-size: 0.647rem;
   font-weight: 600;
   color: var(--fg-2);
   padding: 6px 10px;
@@ -415,7 +442,7 @@ h2 button {
   text-align: center;
 }
 .cal-head {
-  font-size: 12px;
+  font-size: 0.706rem;
   color: var(--fg-2);
   font-weight: 600;
   padding-bottom: 4px;
@@ -428,7 +455,7 @@ h2 button {
   display: grid;
   place-items: center;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 0.824rem;
 }
 .cal-day.out {
   background: transparent;
@@ -440,15 +467,26 @@ h2 button {
   color: var(--accent-ink);
 }
 .cal-day.today:not(.sel) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-strong);
 }
-.cal-day .dot {
+.cal-day .dots {
   position: absolute;
   bottom: 5px;
+  display: flex;
+  gap: 3px;
+}
+.cal-day .dot {
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: var(--fg-2);
+}
+.cal-day .dot.cardio {
+  background: transparent;
+  border: 1.5px solid var(--fg-2);
+}
+.cal-day .dot.cardio.done {
+  border-color: var(--accent-strong);
 }
 .cal-day .dot.done {
   background: var(--accent-strong);
@@ -460,7 +498,7 @@ h2 button {
   position: absolute;
   top: 1px;
   right: 3px;
-  font-size: 10px;
+  font-size: 0.588rem;
 }
 
 /* ---------- øvelser ---------- */
@@ -500,7 +538,7 @@ h2 button {
   border: none;
   border-radius: 10px;
   padding: 8px 10px;
-  font-size: 15px;
+  font-size: 1rem;
   text-align: right;
   outline: none;
 }
@@ -518,7 +556,7 @@ h2 button {
 .topbar .title {
   flex: 1;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 1rem;
   text-align: center;
 }
 .sticky-progress {
@@ -542,6 +580,13 @@ h2 button {
   align-items: flex-end;
   justify-content: center;
   animation: fade 0.2s;
+}
+.sheet .grabber {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--control-line);
+  margin: -8px auto 12px;
 }
 .sheet {
   width: 100%;
@@ -617,7 +662,7 @@ h2 button {
   animation: up 0.25s;
 }
 .rest-timer .time {
-  font-size: 26px;
+  font-size: 1.529rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -625,7 +670,8 @@ h2 button {
   background: var(--accent);
   color: var(--accent-ink);
   border-radius: 999px;
-  padding: 10px 16px;
+  min-height: 44px;
+  padding: 0 16px;
   font-weight: 700;
 }
 
@@ -655,7 +701,7 @@ h2 button {
   background: var(--card-2);
 }
 .bars .b span {
-  font-size: 11px;
+  font-size: 0.647rem;
   color: var(--fg-2);
 }
 
@@ -671,7 +717,7 @@ h2 button {
   padding: 10px;
   border-radius: 999px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 0.824rem;
   color: var(--fg-2);
 }
 .seg button.on {
@@ -708,4 +754,31 @@ ul.cues li::before {
   border-radius: 50%;
   background: var(--accent);
   flex-shrink: 0;
+}
+
+[data-theme='light'] .logo-tint {
+  --logo: var(--fg);
+}
+.logo-tint {
+  --logo: var(--accent);
+}
+
+/* Link-farve der kan læses i begge temaer */
+.link {
+  color: var(--accent);
+  font-weight: 600;
+}
+[data-theme='light'] .link {
+  color: var(--accent-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

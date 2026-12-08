@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { getFrames, POSES, type Joint, type PoseKey, type PropKind, type Pt } from '../data/poses';
 
 const SEGMENTS: [Joint, Joint, number][] = [
@@ -10,6 +11,18 @@ const SEGMENTS: [Joint, Joint, number][] = [
 ];
 
 const DUR = '2.8s';
+
+const RM = typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+function useReducedMotion() {
+  const [r, setR] = useState(() => !!RM?.matches);
+  useEffect(() => {
+    if (!RM) return;
+    const f = () => setR(RM.matches);
+    RM.addEventListener('change', f);
+    return () => RM.removeEventListener('change', f);
+  }, []);
+  return r;
+}
 
 function Anim({ attr, a, b, on }: { attr: string; a: number; b: number; on: boolean }) {
   if (!on || a === b) return null;
@@ -59,6 +72,8 @@ export default function Illustration({
   className?: string;
   frame?: 'a' | 'b';
 }) {
+  const reduce = useReducedMotion();
+  const anim = animate && !reduce;
   const def = POSES[pose];
   const [fa, fb] = getFrames(pose);
   const A = frame === 'b' ? fb : fa;
@@ -68,9 +83,16 @@ export default function Illustration({
   const muted = 'var(--line)';
 
   return (
-    <svg viewBox="0 -30 200 190" className={className} role="img" aria-label="Øvelsesillustration">
+    <svg viewBox="0 -30 200 190" className={className} aria-hidden="true" focusable="false">
       <line x1={0} y1={152} x2={200} y2={152} stroke={muted} strokeWidth={2} />
       {def.wall !== undefined && <rect x={def.wall - 6} y={-30} width={6} height={182} fill={muted} />}
+      {def.bike && (
+        <g stroke="var(--bench)" strokeWidth={4} fill="none" strokeLinecap="round">
+          <circle cx={48} cy={128} r={22} />
+          <circle cx={152} cy={128} r={22} />
+          <path d="M48 128 L100 128 L86 86 L48 128 M86 86 L136 84 L152 128 M100 128 L136 84 M136 84 L142 74 M78 84 L94 84" />
+        </g>
+      )}
       {def.benches?.map(([x, y, w, h], i) => (
         <g key={i}>
           <rect x={x} y={y} width={w} height={7} rx={3} fill="var(--bench)" />
@@ -95,21 +117,21 @@ export default function Illustration({
             qb={B[def.cable.to]}
             w={2}
             color={accent}
-            on={animate}
+            on={anim}
           />
         </>
       )}
       {SEGMENTS.map(([j1, j2, w], i) => (
-        <ALine key={i} p={A[j1]} q={A[j2]} pb={B[j1]} qb={B[j2]} w={w} color={fg} on={animate} back={i < 5} />
+        <ALine key={i} p={A[j1]} q={A[j2]} pb={B[j1]} qb={B[j2]} w={w} color={fg} on={anim} back={i < 5} />
       ))}
-      <ACircle c={A.h} cb={B.h} r={10} fill={fg} on={animate} />
+      <ACircle c={A.h} cb={B.h} r={10} fill={fg} on={anim} />
       {prop === 'db' && (
         <>
-          <ACircle c={A.w2} cb={B.w2} r={5} fill={accent} on={animate} />
-          <ACircle c={A.w1} cb={B.w1} r={6} fill={accent} on={animate} />
+          <ACircle c={A.w2} cb={B.w2} r={5} fill={accent} on={anim} />
+          <ACircle c={A.w1} cb={B.w1} r={6} fill={accent} on={anim} />
         </>
       )}
-      {prop === 'kb' && <ACircle c={A.w1} cb={B.w1} r={8} fill={accent} on={animate} />}
+      {prop === 'kb' && <ACircle c={A.w1} cb={B.w1} r={8} fill={accent} on={anim} />}
     </svg>
   );
 }

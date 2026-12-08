@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EQUIP_LABEL } from '../data/exercises';
-import { DAY_SHORT, GOAL_LABEL, LEVEL_LABEL, SEASON_LABEL } from '../logic/generator';
+import { CARDIO_MODE_LABEL, DAY_SHORT, GOAL_LABEL, LEVEL_LABEL, SEASON_LABEL } from '../logic/generator';
 import { useStore, type ThemePref } from '../store/useStore';
 import { INext } from '../components/Icons';
 import { TopBar } from '../components/ui';
@@ -51,6 +51,7 @@ export default function Settings() {
               <div className="row between"><span className="muted">Niveau</span><b>{LEVEL_LABEL[profile.level]}</b></div>
               <div className="row between"><span className="muted">Sæson</span><b>{SEASON_LABEL[profile.season]}</b></div>
               <div className="row between"><span className="muted">Træningsdage</span><b>{profile.trainingDays.map((d) => DAY_SHORT[d]).join(', ')}</b></div>
+              <div className="row between"><span className="muted">Cardio</span><b>{(profile.cardioDays ?? []).length ? `${(profile.cardioModes ?? []).map((m) => CARDIO_MODE_LABEL[m]).join(' / ')} · ${(profile.cardioDays ?? []).map((d) => DAY_SHORT[d]).join(', ')}` : 'Ingen'}</b></div>
               <div className="row between"><span className="muted">Kampdag</span><b>{profile.matchDay === null ? 'Ingen' : DAY_SHORT[profile.matchDay]}</b></div>
               <div className="row between"><span className="muted">Længde</span><b>{profile.weeks} uger</b></div>
               <div className="row between"><span className="muted">Udstyr</span><b>{profile.equipment.map((e) => EQUIP_LABEL[e]).join(', ') || 'Kropsvægt'}</b></div>
@@ -61,6 +62,13 @@ export default function Settings() {
           </div>
         </>
       )}
+
+      <h2>Om programmet</h2>
+      <div className="card" style={{ paddingTop: 4, paddingBottom: 4 }}>
+        <Link to="/hvorfor" className="list-btn">
+          Forskningen bag programmet <INext />
+        </Link>
+      </div>
 
       <h2>Data</h2>
       <div className="card" style={{ paddingTop: 4, paddingBottom: 4 }}>
